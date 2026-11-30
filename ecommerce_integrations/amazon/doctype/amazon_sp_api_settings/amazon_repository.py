@@ -23,6 +23,13 @@ from ecommerce_integrations.amazon.doctype.amazon_sp_api_settings.amazon_sp_api_
 )
 
 
+class OrderPriceNotFinalized(Exception):
+	"""Raised when an order's price hasn't been finalized by Amazon yet. The
+	order must be retried on a later sync, not permanently skipped — callers
+	use this to keep the rolling sync cursor from advancing past it.
+	"""
+
+
 def _truncate_to_column_length(meta, fieldname: str, value: str) -> str:
 	"""Amazon's Title/other text fields routinely exceed ERPNext's default
 	varchar column length (e.g. 140 for Data fields) — truncate rather than
@@ -462,22 +469,38 @@ class AmazonRepository:
 				make_address.insert()
 
 		order_id = order.get("AmazonOrderId")
-		so = frappe.db.get_value("Sales Order", filters={"amazon_order_id": order_id}, fieldname="name")
+		# Exclude cancelled Sales Orders — e.g. one created prematurely for an
+		# order that was still Pending and later cancelled (manually or via
+		# cleanup) so a correct one can be synced once the order is genuinely
+		# ready. Only an active (draft/submitted) record counts as "already synced".
+		so = frappe.db.get_value(
+			"Sales Order",
+			filters={"amazon_order_id": order_id, "docstatus": ["!=", 2]},
+			fieldname="name",
+		)
 
 		if so:
 			return so
 		else:
+			if order.get("OrderStatus") in ("Pending", "PendingAvailability"):
+				# Amazon sometimes populates ItemPrice on a line item even while the
+				# order itself is still "Pending" (payment not yet authorized) — so
+				# has_amazon_price below isn't a reliable signal on its own. The
+				# order's own OrderStatus is authoritative; check it first so a
+				# since-cancelled-or-failed payment can't get booked as a sale.
+				raise OrderPriceNotFinalized(order_id)
+
 			items = self.get_order_items(order_id)
 
 			if not items:
 				return
 
 			if any(not item.get("has_amazon_price") for item in items):
-				# At least one line item's price hasn't been finalized by Amazon yet
-				# (order is typically still "Pending"). Skip for now rather than
-				# guessing with our own Item Price list — the next scheduled sync
-				# will retry once Amazon publishes the real charged price.
-				return
+				# At least one line item's price hasn't been finalized by Amazon yet.
+				# Skip for now rather than guessing with our own Item Price list —
+				# raise so the caller keeps this order's purchase time inside the
+				# sync cursor's window until a later run can retry it.
+				raise OrderPriceNotFinalized(order_id)
 
 			# with a common customer, buyer addresses would pile up on it and become its default address
 			customer_name = self.amz_setting.get("customer")
@@ -523,15 +546,29 @@ class AmazonRepository:
 
 			return so.name
 
-	def get_orders(self, created_after) -> list:
+	def get_orders(self, created_after) -> tuple[list, str | None]:
+		"""Returns (list of created Sales Order names, earliest_pending_purchase_date).
+
+		`earliest_pending_purchase_date` is the purchase date of the oldest order in
+		this window whose price Amazon hasn't finalized yet (see OrderPriceNotFinalized
+		below). Callers MUST NOT advance their sync cursor past this value:
+		`CreatedAfter` filters purely by creation time, so once the cursor moves past
+		an order's creation time, that order can never be matched again by a later
+		fetch — even after Amazon finalizes it. Returning None means every order in
+		this window is fully resolved (synced or permanently skippable) and it's safe
+		to advance the cursor all the way to "now".
+		"""
 		orders = self.get_orders_instance()
-		# "Pending"/"PendingAvailability" specifically mean payment hasn't been
-		# authorized by Amazon yet (the latter is the pre-order variant of the
-		# same thing) — deliberately excluded so we only pull orders in ERP
-		# once Amazon has confirmed the customer actually paid. An order that's
-		# still Pending today simply won't appear yet; once it progresses to
-		# Unshipped on Amazon's side, our next scheduled fetch (re-querying the
-		# same date range) will pick it up normally.
+		# NOTE: `order_statuses`/`fulfillment_channels` below are sent through
+		# `list_to_dict`, which encodes a list as `OrderStatuses[0]=...`,
+		# `OrderStatuses[1]=...` — a format Amazon's Orders API does not
+		# recognize, so it silently ignores these filters and returns orders
+		# of EVERY status, including "Pending"/"PendingAvailability" (payment
+		# not yet authorized). They're kept here for intent/documentation and
+		# in case Amazon's API behaviour changes, but don't rely on them to
+		# exclude anything — Pending orders are filtered out below instead,
+		# per-item, via the real `has_amazon_price` check (which raises
+		# OrderPriceNotFinalized and is tracked via `earliest_pending`).
 		order_statuses = [
 			"Unshipped",
 			"PartiallyShipped",
@@ -551,6 +588,12 @@ class AmazonRepository:
 		)
 
 		sales_orders = []
+		earliest_pending = None
+
+		def note_pending(purchase_date):
+			nonlocal earliest_pending
+			if purchase_date and (earliest_pending is None or purchase_date < earliest_pending):
+				earliest_pending = purchase_date
 
 		while True:
 			orders_list = orders_payload.get("Orders")
@@ -564,6 +607,10 @@ class AmazonRepository:
 				try:
 					sales_order = self.create_sales_order(order)
 					frappe.db.commit()
+				except OrderPriceNotFinalized:
+					frappe.db.rollback()
+					note_pending(order.get("PurchaseDate"))
+					continue
 				except Exception:
 					frappe.db.rollback()
 					frappe.log_error(
@@ -590,7 +637,7 @@ class AmazonRepository:
 				next_token=next_token,
 			)
 
-		return sales_orders
+		return sales_orders, earliest_pending
 
 	def get_catalog_items_instance(self) -> CatalogItems:
 		return CatalogItems(**self.instance_params)
@@ -622,7 +669,7 @@ def validate_amazon_sp_api_credentials(**args) -> None:
 		frappe.throw(msg)
 
 
-def get_orders(amz_setting_name, created_after) -> list:
+def get_orders(amz_setting_name, created_after) -> tuple[list, str | None]:
 	ar = AmazonRepository(amz_setting_name)
 	return ar.get_orders(created_after)
 

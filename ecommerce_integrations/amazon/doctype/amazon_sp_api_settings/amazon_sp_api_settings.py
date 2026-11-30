@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.model.document import Document
-from frappe.utils import add_days, today
+from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, today
 
 
 class AmazonSPAPISettings(Document):
@@ -152,18 +152,74 @@ class AmazonSPAPISettings(Document):
 
 # Called via a hook in every hour.
 def schedule_get_order_details():
+	"""Only fetch orders created/updated since the last successful run, instead
+	of replaying the entire history since `after_date` every single hour. The
+	old behaviour meant this job's workload only ever grew as more orders
+	accumulated, until it started exceeding the scheduler's timeout and
+	stopped completing any run at all — new orders then never got a chance
+	to sync.
+
+	`last_order_sync` is NEVER advanced past an order that isn't fully
+	resolved yet (still Pending, or seen but missing a finalized price) —
+	`CreatedAfter` filters purely by creation time, so once the cursor moves
+	past an order's creation time, a later run can never match it again even
+	after Amazon finalizes it. `get_orders()` reports the earliest such
+	not-yet-resolved order's purchase date; the cursor is capped there
+	(with a 15-minute safety margin) instead of advancing to "now", so that
+	order stays inside every subsequent run's window until it's actually
+	synced or permanently skippable (e.g. cancelled with no items).
+
+	Exception: an order stuck unresolved for longer than PENDING_ORDER_GRACE_HOURS
+	is almost certainly stuck for good on Amazon's side (normal orders clear
+	"Pending" within hours), not something a later run will ever resolve —
+	without this, one such order would silently stall the entire sync forever.
+	Past that grace period the cursor advances anyway and the order is logged
+	for manual follow-up instead.
+	"""
 	from ecommerce_integrations.amazon.doctype.amazon_sp_api_settings.amazon_repository import (
 		get_orders,
 	)
 
+	PENDING_ORDER_GRACE_HOURS = 48
+
 	amz_settings = frappe.get_all(
 		"Amazon SP API Settings",
 		filters={"is_active": 1, "enable_sync": 1},
-		fields=["name", "after_date"],
+		fields=["name", "after_date", "last_order_sync"],
 	)
 
 	for amz_setting in amz_settings:
-		get_orders(amz_setting_name=amz_setting.name, created_after=amz_setting.after_date)
+		run_started_at = now_datetime()
+		created_after = get_datetime(amz_setting.last_order_sync or amz_setting.after_date).isoformat()
+
+		_, earliest_unresolved = get_orders(amz_setting_name=amz_setting.name, created_after=created_after)
+
+		cursor_ceiling = run_started_at
+		if earliest_unresolved:
+			# Amazon's PurchaseDate strings (e.g. "...Z") parse as timezone-aware,
+			# but now_datetime() is naive — strip tzinfo so they're comparable.
+			unresolved_since = get_datetime(earliest_unresolved).replace(tzinfo=None)
+			if add_to_date(unresolved_since, hours=PENDING_ORDER_GRACE_HOURS) < run_started_at:
+				frappe.log_error(
+					title=f"Amazon order stuck unresolved for {amz_setting.name} — sync cursor advancing past it",
+					message=(
+						f"An order purchased {earliest_unresolved} is still unresolved after "
+						f"{PENDING_ORDER_GRACE_HOURS}h (longer than any normal order should stay "
+						f"Pending). The sync cursor is advancing past it rather than stalling "
+						f"indefinitely — check this order manually on Amazon Seller Central; it "
+						f"will no longer be retried automatically."
+					),
+				)
+			else:
+				cursor_ceiling = unresolved_since
+
+		frappe.db.set_value(
+			"Amazon SP API Settings",
+			amz_setting.name,
+			"last_order_sync",
+			add_to_date(cursor_ceiling, minutes=-15),
+			update_modified=False,
+		)
 
 
 

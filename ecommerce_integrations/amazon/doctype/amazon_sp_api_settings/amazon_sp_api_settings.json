@@ -40,6 +40,7 @@
   "enable_sync",
   "max_retry_limit",
   "is_old_data_migrated",
+  "last_order_sync",
   "publishing_section",
   "sync_images_to_amazon",
   "column_break_5",
@@ -258,6 +259,16 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Is old data migrated",
+   "print_hide": 1,
+   "read_only": 1,
+   "report_hide": 1
+  },
+  {
+   "description": "Internal cursor for the hourly scheduled sync — orders are fetched only from this point forward instead of replaying the full history since After Date every run. Advances automatically after each successful run.",
+   "fieldname": "last_order_sync",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Last Order Sync",
    "print_hide": 1,
    "read_only": 1,
    "report_hide": 1
