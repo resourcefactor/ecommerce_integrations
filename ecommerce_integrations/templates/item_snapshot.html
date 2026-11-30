@@ -1,0 +1,286 @@
+<style>
+.item-snapshot {
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	font-family: var(--font-stack);
+	margin: 0.25rem 0 0.5rem;
+}
+.item-snapshot .is-card {
+	background: var(--card-bg, var(--fg-color));
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 8px);
+	padding: 0.9rem 1rem 1.05rem;
+}
+.item-snapshot .is-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.75rem;
+}
+.item-snapshot .is-field-label {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.72rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+.item-snapshot .is-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex: none;
+}
+.item-snapshot .is-dot.is-steel { background: var(--blue-500, #5b7a8c); }
+.item-snapshot .is-dot.is-clay { background: var(--orange-500, #a0663f); }
+.item-snapshot .is-dot.is-sync { background: var(--green, #3f8f6f); }
+.item-snapshot .is-count {
+	font-size: 0.72rem;
+	color: var(--text-muted);
+}
+
+/* Sync card */
+.item-snapshot .is-sync-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.82rem;
+}
+.item-snapshot .is-sync-table thead th {
+	text-align: left;
+	font-size: 0.65rem;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+	font-weight: 600;
+	padding: 0 0.5rem 0.4rem 0;
+	border-bottom: 1px solid var(--border-color);
+}
+.item-snapshot .is-sync-table tbody td {
+	padding: 0.5rem 0.5rem 0.5rem 0;
+	border-bottom: 1px solid var(--border-color);
+	vertical-align: middle;
+	color: var(--text-color);
+}
+.item-snapshot .is-sync-table tbody tr:last-child td { border-bottom: none; }
+
+.item-snapshot .is-integration-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.18rem 0.55rem 0.18rem 0.45rem;
+	border-radius: 100px;
+	font-size: 0.74rem;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.item-snapshot .is-integration-pill:hover { text-decoration: none; opacity: 0.85; }
+.item-snapshot .is-integration-pill .is-swatch { width: 7px; height: 7px; border-radius: 50%; }
+.item-snapshot .is-integration-pill.is-amazon { background: rgba(224, 139, 23, 0.15); color: #c97a12; }
+.item-snapshot .is-integration-pill.is-amazon .is-swatch { background: #e08b17; }
+.item-snapshot .is-integration-pill.is-shopify { background: rgba(47, 174, 91, 0.15); color: #1f8a48; }
+.item-snapshot .is-integration-pill.is-shopify .is-swatch { background: #2fae5b; }
+.item-snapshot .is-integration-pill.is-takealot { background: rgba(11, 121, 191, 0.15); color: #0b6aa8; }
+.item-snapshot .is-integration-pill.is-takealot .is-swatch { background: #0b79bf; }
+.item-snapshot .is-integration-pill.is-other { background: var(--bg-gray, rgba(0, 0, 0, 0.06)); color: var(--text-color); }
+.item-snapshot .is-integration-pill.is-other .is-swatch { background: var(--gray-500, #98a1a9); }
+
+.item-snapshot .is-sku { font-family: var(--font-stack-mono, monospace); color: var(--text-color); }
+.item-snapshot .is-sync-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.item-snapshot .is-status-chip {
+	display: inline-block;
+	padding: 0.15rem 0.5rem;
+	border-radius: 5px;
+	font-size: 0.7rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.item-snapshot .is-status-chip.is-ok { background: rgba(40, 167, 69, 0.15); color: var(--green, #28a745); }
+.item-snapshot .is-status-chip.is-err { background: rgba(220, 53, 69, 0.15); color: var(--red, #dc3545); }
+.item-snapshot .is-status-chip.is-none { background: var(--bg-gray, rgba(0, 0, 0, 0.06)); color: var(--text-muted); }
+
+.item-snapshot .is-sync-now-btn { white-space: nowrap; }
+
+.item-snapshot .is-empty {
+	font-size: 0.82rem;
+	color: var(--text-muted);
+	padding: 0.25rem 0;
+}
+
+/* Stock + Price grid */
+.item-snapshot .is-row-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.85rem;
+}
+@media (max-width: 640px) {
+	.item-snapshot .is-row-grid { grid-template-columns: 1fr; }
+}
+
+.item-snapshot .is-stock-row,
+.item-snapshot .is-price-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.45rem 0;
+	border-bottom: 1px solid var(--border-color);
+	font-size: 0.82rem;
+}
+.item-snapshot .is-price-row:last-child,
+.item-snapshot .is-stock-row:last-child { border-bottom: none; }
+
+.item-snapshot .is-wh-name,
+.item-snapshot .is-pl-name { color: var(--text-color); }
+.item-snapshot .is-wh-qty {
+	font-variant-numeric: tabular-nums;
+	font-family: var(--font-stack-mono, monospace);
+	color: var(--text-color);
+}
+
+.item-snapshot .is-stock-total {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding-top: 0.7rem;
+	margin-top: 0.2rem;
+}
+.item-snapshot .is-stock-total .is-label {
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--blue-500, #5b7a8c);
+}
+.item-snapshot .is-stock-total .is-value {
+	font-size: 1.5rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--blue-500, #5b7a8c);
+	line-height: 1;
+}
+.item-snapshot .is-stock-total .is-unit {
+	font-size: 0.72rem;
+	color: var(--text-muted);
+	margin-left: 0.25rem;
+}
+
+.item-snapshot .is-pl-rate {
+	font-variant-numeric: tabular-nums;
+	font-family: var(--font-stack-mono, monospace);
+	white-space: nowrap;
+	color: var(--text-color);
+	text-decoration: none;
+}
+.item-snapshot .is-pl-rate:hover { text-decoration: underline; }
+.item-snapshot .is-pl-missing {
+	font-size: 0.76rem;
+	color: var(--orange-500, #a0663f);
+	white-space: nowrap;
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+</style>
+
+<div class="item-snapshot">
+	<div class="is-card is-sync-card">
+		<div class="is-card-head">
+			<span class="is-field-label"><span class="is-dot is-sync"></span>Ecommerce Sync</span>
+			<span class="is-count">{{ ecommerce_items|length }} channel{{ "" if ecommerce_items|length == 1 else "s" }}</span>
+		</div>
+		{% if ecommerce_items %}
+		<table class="is-sync-table">
+			<thead>
+				<tr>
+					<th>Channel</th>
+					<th>SKU</th>
+					<th>Last synced</th>
+					<th>Status</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for row in ecommerce_items %}
+				{% set channel = (row.integration or "")|lower %}
+				<tr>
+					<td>
+						<a href="/app/ecommerce-item/{{ row.name|urlencode }}" class="is-integration-pill is-{{ channel if channel in ('amazon', 'shopify', 'takealot') else 'other' }}">
+							<span class="is-swatch"></span>{{ (row.integration or "")|title|e }}
+						</a>
+					</td>
+					<td class="is-sku">{{ (row.sku or "")|e }}</td>
+					<td class="is-sync-time">{{ row.synced_on or "Never synced" }}</td>
+					<td>
+						{% if row.sync_status %}
+						<span class="is-status-chip is-{{ 'err' if row.sync_status == 'Error' else 'ok' }}"{% if row.sync_error %} title="{{ row.sync_error|e }}"{% endif %}>{{ row.sync_status|e }}</span>
+						{% else %}
+						<span class="is-status-chip is-none">Not synced</span>
+						{% endif %}
+					</td>
+					<td>
+						{% if row.sync_method %}
+						<button type="button" class="btn btn-xs btn-default is-sync-now-btn" data-ecommerce-item="{{ row.name|e }}" data-integration="{{ (row.integration or '')|title|e }}" data-method="{{ row.sync_method }}">
+							Sync Now
+						</button>
+						{% endif %}
+					</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		{% else %}
+		<div class="is-empty">Not mapped to any ecommerce channel yet.</div>
+		{% endif %}
+	</div>
+
+	<div class="is-row-grid">
+		<div class="is-card">
+			<div class="is-card-head">
+				<span class="is-field-label"><span class="is-dot is-steel"></span>Warehouse Stock</span>
+				<span class="is-count">{{ warehouses|length }} warehouse{{ "" if warehouses|length == 1 else "s" }}</span>
+			</div>
+			{% if warehouses %}
+			<div class="is-stock-list">
+				{% for row in warehouses %}
+				<div class="is-stock-row">
+					<span class="is-wh-name">{{ row.warehouse|e }}</span>
+					<span class="is-wh-qty">{{ "%.2f"|format(row.available_qty) }}</span>
+				</div>
+				{% endfor %}
+				<div class="is-stock-total">
+					<span class="is-label">Total available</span>
+					<span><span class="is-value">{{ "%.2f"|format(total_qty) }}</span><span class="is-unit">units</span></span>
+				</div>
+			</div>
+			{% else %}
+			<div class="is-empty">No stock in any warehouse.</div>
+			{% endif %}
+		</div>
+
+		<div class="is-card">
+			<div class="is-card-head">
+				<span class="is-field-label"><span class="is-dot is-clay"></span>Selling Price</span>
+				<span class="is-count">{{ price_lists|length }} price list{{ "" if price_lists|length == 1 else "s" }}</span>
+			</div>
+			{% if price_lists %}
+			<div class="is-price-list">
+				{% for row in price_lists %}
+				<div class="is-price-row">
+					<span class="is-pl-name">{{ row.price_list|e }}</span>
+					{% if row.item_price_name %}
+					<a href="/app/item-price/{{ row.item_price_name|urlencode }}" class="is-pl-rate">{{ (row.currency or "")|e }} {{ "%.2f"|format(row.rate or 0) }}</a>
+					{% else %}
+					<a href="/app/item-price/new?item_code={{ item_code|urlencode }}&amp;price_list={{ row.price_list|urlencode }}&amp;selling=1" class="is-pl-missing">+ Create price</a>
+					{% endif %}
+				</div>
+				{% endfor %}
+			</div>
+			{% else %}
+			<div class="is-empty">No selling price lists configured.</div>
+			{% endif %}
+		</div>
+	</div>
+</div>

@@ -1,0 +1,40 @@
+{
+ "custom_fields": [
+  {
+   "collapsible": 0,
+   "doctype": "Custom Field",
+   "dt": "Item",
+   "fieldname": "custom_section_break_pycjc",
+   "fieldtype": "Section Break",
+   "hidden": 0,
+   "insert_after": "uoms",
+   "is_system_generated": 0,
+   "label": "E Commerce",
+   "module": "Ecommerce Integrations",
+   "name": "Item-custom_section_break_pycjc",
+   "print_hide": 1,
+   "read_only": 0,
+   "report_hide": 1
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Item",
+   "fieldname": "custom_item_snapshot",
+   "fieldtype": "HTML",
+   "hidden": 0,
+   "insert_after": "custom_section_break_pycjc",
+   "is_system_generated": 0,
+   "label": "Item Snapshot",
+   "module": "Ecommerce Integrations",
+   "name": "Item-custom_item_snapshot",
+   "print_hide": 1,
+   "read_only": 0,
+   "report_hide": 1
+  }
+ ],
+ "custom_perms": [],
+ "doctype": "Item",
+ "links": [],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}
