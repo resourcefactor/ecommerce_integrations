@@ -8,7 +8,18 @@ const SYNC_METHOD_BY_INTEGRATION = {
 };
 
 frappe.ui.form.on("Ecommerce Item", {
+	setup(frm) {
+		// only the marketplace modules, not the app's own "Ecommerce Integrations" module
+		frm.set_query("integration", () => ({
+			filters: { app_name: "ecommerce_integrations", name: ["!=", "Ecommerce Integrations"] },
+		}));
+		frm.set_query("variant_of", () => ({ filters: { has_variants: 1 } }));
+	},
+
 	refresh(frm) {
+		// the marketplace and its item ID identify the record; fix a wrong one by creating a new record
+		frm.toggle_enable(["integration", "integration_item_code"], frm.is_new());
+
 		if (frm.doc.__islocal) return;
 
 		const method = SYNC_METHOD_BY_INTEGRATION[(frm.doc.integration || "").toLowerCase()];

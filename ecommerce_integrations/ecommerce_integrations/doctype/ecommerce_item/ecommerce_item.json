@@ -21,62 +21,60 @@
  ],
  "fields": [
   {
+   "description": "The ERPNext Item this marketplace item maps to.",
    "fieldname": "erpnext_item_code",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "ERPNext Item Code",
    "options": "Item",
-   "read_only": 1,
    "reqd": 1,
    "search_index": 1
   },
   {
+   "description": "The marketplace, e.g. Takealot, Amazon or shopify.",
    "fieldname": "integration",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Integration",
    "options": "Module Def",
-   "read_only": 1,
    "reqd": 1,
    "search_index": 1
   },
   {
+   "description": "The item's ID on the marketplace (Takealot: Offer ID; Amazon: ASIN; Shopify: Product ID).",
    "fieldname": "integration_item_code",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Integration Item Code",
-   "read_only": 1,
    "reqd": 1,
    "search_index": 1
   },
   {
+   "description": "Shopify only: the variant's ID.",
    "fieldname": "variant_id",
    "fieldtype": "Data",
-   "label": "Variant ID",
-   "read_only": 1
+   "label": "Variant ID"
   },
   {
    "default": "0",
    "fieldname": "has_variants",
    "fieldtype": "Check",
-   "label": "Has Variants",
-   "read_only": 1
+   "label": "Has Variants"
   },
   {
    "description": "ERPNext template Item ID",
    "fieldname": "variant_of",
    "fieldtype": "Link",
    "label": "Variant Of",
-   "options": "Item",
-   "read_only": 1
+   "options": "Item"
   },
   {
+   "description": "The SKU used on the marketplace.",
    "fieldname": "sku",
    "fieldtype": "Data",
    "label": "SKU",
-   "read_only": 1,
    "search_index": 1
   },
   {
@@ -113,7 +111,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-09 10:53:37.684577",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ecommerce Integrations",
  "name": "Ecommerce Item",
