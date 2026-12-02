@@ -164,3 +164,23 @@ frappe.ui.form.on("Shopify Setting", {
 		frm.set_query("default_shipping_charges_account", tax_query);
 	},
 });
+
+frappe.ui.form.on("Shopify Warehouse Mapping", {
+	shopify_warehouse_mapping_add(frm, cdt, cdn) {
+		// a hand-added row is usually an extra warehouse for a location already listed
+		frappe.model.set_value(cdt, cdn, "is_primary", 0);
+	},
+
+	shopify_location_id(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		const location_id = (row.shopify_location_id || "").trim();
+		const same_location = (frm.doc.shopify_warehouse_mapping || []).filter(
+			(d) => d.name !== row.name && (d.shopify_location_id || "").trim() === location_id
+		);
+		if (!same_location.length) return;
+
+		const named = same_location.find((d) => d.shopify_location_name);
+		if (named) frappe.model.set_value(cdt, cdn, "shopify_location_name", named.shopify_location_name);
+		if (same_location.some((d) => d.is_primary)) frappe.model.set_value(cdt, cdn, "is_primary", 0);
+	},
+});

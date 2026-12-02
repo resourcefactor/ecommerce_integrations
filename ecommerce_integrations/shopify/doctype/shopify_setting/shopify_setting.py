@@ -7,7 +7,7 @@ from shopify.resources import Location
 import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-from frappe.utils import get_datetime
+from frappe.utils import cstr, get_datetime
 
 from ecommerce_integrations.controllers.setting import (
 	ERPNextWarehouse,
@@ -202,6 +202,37 @@ class ShopifySetting(SettingController):
 			if not wh_map.erpnext_warehouse:
 				frappe.throw(_("ERPNext warehouse required in warehouse map table."))
 
+		# several warehouses may share a Shopify location (their stock is summed),
+		# but orders and fulfilments need exactly one primary warehouse per location
+		rows_by_location = {}
+		for wh_map in self.shopify_warehouse_mapping:
+			rows_by_location.setdefault(cstr(wh_map.shopify_location_id).strip(), []).append(wh_map)
+
+		for location, rows in rows_by_location.items():
+			warehouses = [row.erpnext_warehouse for row in rows]
+			duplicates = {wh for wh in warehouses if warehouses.count(wh) > 1}
+			if duplicates:
+				frappe.throw(
+					_("Warehouse {0} is mapped more than once to Shopify location {1}.").format(
+						", ".join(sorted(duplicates)), location
+					)
+				)
+
+			primaries = [row for row in rows if row.is_primary]
+			if len(primaries) > 1:
+				frappe.throw(
+					_("Shopify location {0} has more than one Primary warehouse (rows {1}). Tick only one.").format(
+						location, ", ".join(str(row.idx) for row in primaries)
+					)
+				)
+			if not primaries:
+				rows[0].is_primary = 1
+
+			# keep one location name per location
+			name = next((row.shopify_location_name for row in rows if row.shopify_location_name), None)
+			for row in rows:
+				row.shopify_location_name = row.shopify_location_name or name
+
 	def _initalize_default_values(self):
 		if not self.last_inventory_sync:
 			self.last_inventory_sync = get_datetime("1970-01-01")
@@ -223,11 +254,21 @@ class ShopifySetting(SettingController):
 	@connection.temp_shopify_session
 	def update_location_table(self):
 		"""Fetch locations from shopify and add it to child table so user can
-		map it with correct ERPNext warehouse."""
+		map it with correct ERPNext warehouse.
 
-		self.shopify_warehouse_mapping = []
+		Existing rows are kept (including extra warehouses added for a location);
+		only location names are refreshed and new locations appended."""
+
+		rows_by_location = {}
+		for row in self.shopify_warehouse_mapping:
+			rows_by_location.setdefault(cstr(row.shopify_location_id), []).append(row)
+
 		for locations in PaginatedIterator(Location.find()):
 			for location in locations:
+				if cstr(location.id) in rows_by_location:
+					for row in rows_by_location[cstr(location.id)]:
+						row.shopify_location_name = location.name
+					continue
 				self.append(
 					"shopify_warehouse_mapping",
 					{

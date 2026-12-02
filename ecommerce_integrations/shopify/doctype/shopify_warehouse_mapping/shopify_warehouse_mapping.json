@@ -20,17 +20,18 @@
   },
   {
    "default": "1",
+   "description": "The warehouse that orders and fulfilments use. One per Shopify location.",
    "fieldname": "is_primary",
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Primary (for Orders)"
   },
   {
+   "description": "Add more rows with the same Location ID to sum stock from several warehouses into one Shopify location.",
    "fieldname": "shopify_location_id",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Shopify Location ID",
-   "read_only": 1,
    "reqd": 1
   },
   {
@@ -38,14 +39,13 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Shopify Location Name",
-   "read_only": 1,
    "reqd": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2021-05-04 19:13:13.712708",
+ "modified": "2026-12-01 10:30:00.000000",
  "modified_by": "Administrator",
  "module": "Shopify",
  "name": "Shopify Warehouse Mapping",
